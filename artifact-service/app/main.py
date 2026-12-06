@@ -4,9 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
 from .db import get_session
-from .enums import EvidenceState, LifecycleState
+from .enums import AcceptanceState, EvidenceState, LifecycleState
 from .models import Artifact, ArtifactEvent, ArtifactProjection, ArtifactReference, ArtifactRelation, ArtifactRevision
-from .repository import add_projection, add_reference, add_relation, change_evidence, change_lifecycle, create_artifact, graph
+from .repository import add_projection, add_reference, add_relation, change_evidence, change_lifecycle, create_artifact, graph, record_acceptance
 from .schemas import ArtifactCreate, ArtifactRead, GraphEdge, GraphNode, GraphResponse, ProjectionCreate, ReferenceCreate, RelationCreate, StateChange
 
 settings=get_settings()
@@ -98,6 +98,20 @@ async def patch_evidence(artifact_id:str,body:StateChange,session:AsyncSession=D
     except ValueError as exc:
         raise HTTPException(status_code=422,detail="invalid evidence state") from exc
     return await change_evidence(session,artifact,state,body.actor,body.evidence)
+
+@app.patch("/artifacts/{artifact_id}/acceptance",response_model=ArtifactRead)
+async def patch_acceptance(artifact_id:str,body:StateChange,session:AsyncSession=Depends(get_session)):
+    artifact=await require_artifact(session,artifact_id)
+    try:
+        state=AcceptanceState(body.state)
+    except ValueError as exc:
+        raise HTTPException(status_code=422,detail="invalid acceptance state") from exc
+    if state==AcceptanceState.NOT_RECORDED:
+        raise HTTPException(status_code=422,detail="acceptance mutation must be ACCEPTED or REJECTED")
+    try:
+        return await record_acceptance(session,artifact,state,body.actor,body.evidence)
+    except ValueError as exc:
+        raise HTTPException(status_code=409,detail=str(exc)) from exc
 
 @app.get("/artifacts/{artifact_id}/revisions")
 async def get_revisions(artifact_id:str,session:AsyncSession=Depends(get_session)):
