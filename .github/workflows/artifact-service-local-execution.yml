@@ -5,7 +5,12 @@ on:
     branches:
       - chore/portfolio-web-rollout-2026-12-06
     paths:
-      - 'artifact-service/**'
+      - 'artifact-service/app/**'
+      - 'artifact-service/tests/**'
+      - 'artifact-service/migrations/**'
+      - 'artifact-service/pyproject.toml'
+      - 'artifact-service/Dockerfile'
+      - 'artifact-service/docker-compose.dev.yml'
       - '.github/workflows/artifact-service-local-execution.yml'
   workflow_dispatch:
 
@@ -71,9 +76,27 @@ jobs:
 
       - name: HTTP smoke test
         run: |
-          curl -fsS http://127.0.0.1:8000/health
-          curl -fsS http://127.0.0.1:8000/artifacts
-          curl -fsS 'http://127.0.0.1:8000/graph?root=MEDUSA-001&depth=2'
+          set -eu
+          smoke() {
+            name="$1"
+            url="$2"
+            echo "::group::smoke $name"
+            if ! curl -fSs "$url" -o "/tmp/$name.json"; then
+              echo "HTTP smoke failed: $name -> $url"
+              echo "--- uvicorn log ---"
+              cat /tmp/artifact-service.log || true
+              echo "--- response body ---"
+              cat "/tmp/$name.json" || true
+              echo "::endgroup::"
+              exit 1
+            fi
+            cat "/tmp/$name.json"
+            echo
+            echo "::endgroup::"
+          }
+          smoke health http://127.0.0.1:8000/health
+          smoke artifacts http://127.0.0.1:8000/artifacts
+          smoke graph 'http://127.0.0.1:8000/graph?root=MEDUSA-001&depth=2'
 
       - name: Acceptance invariant
         run: |
