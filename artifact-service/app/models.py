@@ -8,7 +8,7 @@ from sqlalchemy import BigInteger, Boolean, Date, DateTime, Enum, ForeignKey, In
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from .enums import ArtifactClass, EvidenceState, EventType, LifecycleState, RelationType, TimestampPrecision
+from .enums import AcceptanceState, ArtifactClass, EvidenceState, EventType, LifecycleState, RelationType, TimestampPrecision
 
 class Base(DeclarativeBase):
     pass
@@ -23,7 +23,7 @@ class Artifact(Base):
     class_: Mapped[ArtifactClass] = mapped_column("class", Enum(ArtifactClass, name="artifact_class", schema="ks"), nullable=False)
     provenance: Mapped[str] = mapped_column(Text, nullable=False)
     lifecycle_state: Mapped[LifecycleState] = mapped_column(Enum(LifecycleState, name="artifact_state", schema="ks"), nullable=False)
-    evidence_state: Mapped[EvidenceState] = mapped_column(Enum(EvidenceState, name="evidence_state", schema="ks"), nullable=False)
+    evidence_state: Mapped[EvidenceState] = mapped_column(Enum(EvidenceState, name="evidence_state", schema="ks"), nullable=False)\n    acceptance_state: Mapped[AcceptanceState] = mapped_column(Enum(AcceptanceState, name="acceptance_state", schema="ks"), nullable=False)
     occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     artifact_date: Mapped[date | None] = mapped_column(Date)
     sequence_no: Mapped[int | None] = mapped_column(Integer)
