@@ -12,7 +12,8 @@ class ArtifactCreate(BaseModel):
     class_: ArtifactClass = Field(validation_alias=AliasChoices("class","class_"), serialization_alias="class")
     provenance: str
     lifecycle_state: LifecycleState = LifecycleState.PROPOSED
-    evidence_state: EvidenceState = EvidenceState.NOT_ESTABLISHED\n    acceptance_state: AcceptanceState = AcceptanceState.NOT_RECORDED
+    evidence_state: EvidenceState = EvidenceState.NOT_ESTABLISHED
+    acceptance_state: AcceptanceState = AcceptanceState.NOT_RECORDED
     occurred_at: datetime | None = None
     artifact_date: date | None = None
     sequence_no: int | None = None
