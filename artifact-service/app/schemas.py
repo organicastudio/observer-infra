@@ -38,6 +38,11 @@ class ArtifactCreate(BaseModel):
         return self
 
 class ArtifactRead(ArtifactCreate):
+    metadata: dict[str, Any] = Field(
+        default_factory=dict,
+        validation_alias="metadata_",
+        serialization_alias="metadata",
+    )
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 class RelationCreate(BaseModel):
