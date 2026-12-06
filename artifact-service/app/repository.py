@@ -83,6 +83,8 @@ async def change_lifecycle(session: AsyncSession, artifact: Artifact, state: Lif
     return artifact
 
 async def change_evidence(session: AsyncSession, artifact: Artifact, state: EvidenceState, actor: str, evidence: dict) -> Artifact:
+    if artifact.acceptance_state == AcceptanceState.ACCEPTED and state != artifact.evidence_state:
+        raise ValueError("accepted artifacts require an explicit acceptance disposition before evidence can change")
     previous=artifact.evidence_state
     artifact.evidence_state=state
     change={"op":"evidence_change","from":previous.value,"to":state.value,"evidence":evidence}
