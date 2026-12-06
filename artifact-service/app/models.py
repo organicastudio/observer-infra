@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from uuid import UUID
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import BigInteger, Boolean, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from .enums import AcceptanceState, ArtifactClass, EvidenceState, EventType, LifecycleState, RelationType, TimestampPrecision
@@ -87,7 +88,7 @@ class ArtifactEvent(Base):
     __tablename__ = "artifact_event"
     __table_args__ = (UniqueConstraint("event_id"), {"schema":"ks"})
     event_seq: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    event_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    event_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
     artifact_id: Mapped[str] = mapped_column(ForeignKey("ks.artifact.artifact_id", ondelete="CASCADE"), nullable=False)
     event_type: Mapped[EventType] = mapped_column(Enum(EventType, name="event_type", schema="ks"), nullable=False)
     actor: Mapped[str] = mapped_column(Text, nullable=False)
