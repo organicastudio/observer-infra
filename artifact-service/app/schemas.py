@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from .enums import ArtifactClass, EvidenceState, LifecycleState, RelationType, TimestampPrecision
+from .enums import AcceptanceState, ArtifactClass, EvidenceState, LifecycleState, RelationType, TimestampPrecision
 
 class ArtifactCreate(BaseModel):
     artifact_id: str
@@ -12,7 +12,7 @@ class ArtifactCreate(BaseModel):
     class_: ArtifactClass = Field(alias="class")
     provenance: str
     lifecycle_state: LifecycleState = LifecycleState.PROPOSED
-    evidence_state: EvidenceState = EvidenceState.NOT_ESTABLISHED
+    evidence_state: EvidenceState = EvidenceState.NOT_ESTABLISHED\n    acceptance_state: AcceptanceState = AcceptanceState.NOT_RECORDED
     occurred_at: datetime | None = None
     artifact_date: date | None = None
     sequence_no: int | None = None
