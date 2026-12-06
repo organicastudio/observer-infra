@@ -1,7 +1,7 @@
 from typing import Any
 from neo4j import AsyncGraphDatabase
 from qdrant_client import AsyncQdrantClient
-from qdrant_client.models import PointStruct
+from qdrant_client.models import Distance, PointStruct, VectorParams
 from .config import get_settings
 
 settings=get_settings()
@@ -22,7 +22,7 @@ class Neo4jProjector:
                     a.class=$class,
                     a.provenance=$provenance,
                     a.lifecycle_state=$lifecycle_state,
-                    a.evidence_state=$evidence_state
+                    a.evidence_state=$evidence_state,\n                    a.acceptance_state=$acceptance_state
                 """,
                 **artifact,
             )
@@ -48,6 +48,11 @@ class QdrantProjector:
     async def upsert_embedding(self, *, point_id:int, vector:list[float], artifact:dict[str,Any]) -> None:
         if not self.client:
             return
+        if not await self.client.collection_exists(settings.qdrant_collection):
+            await self.client.create_collection(
+                collection_name=settings.qdrant_collection,
+                vectors_config=VectorParams(size=len(vector), distance=Distance.COSINE),
+            )
         await self.client.upsert(
             collection_name=settings.qdrant_collection,
             points=[PointStruct(
