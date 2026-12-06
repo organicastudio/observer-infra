@@ -2,7 +2,7 @@ from collections import deque
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .enums import EvidenceState, EventType, LifecycleState
+from .enums import AcceptanceState, EvidenceState, EventType, LifecycleState
 from .events import emit_event, event_for_evidence_state
 from .models import Artifact, ArtifactProjection, ArtifactReference, ArtifactRelation
 from .revisions import append_revision
@@ -13,7 +13,7 @@ async def create_artifact(session: AsyncSession, data: ArtifactCreate, actor: st
     artifact = Artifact(
         artifact_id=data.artifact_id, glyph=data.glyph, artifact_index=data.artifact_index,
         title=data.title, class_=data.class_, provenance=data.provenance,
-        lifecycle_state=data.lifecycle_state, evidence_state=data.evidence_state,
+        lifecycle_state=data.lifecycle_state, evidence_state=data.evidence_state, acceptance_state=data.acceptance_state,
         occurred_at=data.occurred_at, artifact_date=data.artifact_date, sequence_no=data.sequence_no,
         time_precision=data.time_precision, source_wing=data.source_wing, synthesis_wing=data.synthesis_wing,
         hud=data.hud, accent_hex=data.accent_hex, semantic_token=data.semantic_token,
@@ -88,6 +88,19 @@ async def change_evidence(session: AsyncSession, artifact: Artifact, state: Evid
     change={"op":"evidence_change","from":previous.value,"to":state.value,"evidence":evidence}
     await append_revision(session, artifact.artifact_id, actor, change)
     await emit_event(session, artifact_id=artifact.artifact_id, event_type=event_for_evidence_state(state.value), actor=actor, payload=change)
+    await session.commit()
+    await session.refresh(artifact)
+    return artifact
+
+async def record_acceptance(session: AsyncSession, artifact: Artifact, state: AcceptanceState, actor: str, evidence: dict) -> Artifact:
+    if state == AcceptanceState.ACCEPTED and artifact.evidence_state != EvidenceState.ACCEPTANCE_ELIGIBLE:
+        raise ValueError("ACCEPTED requires evidence_state=ACCEPTANCE_ELIGIBLE")
+    previous=artifact.acceptance_state
+    artifact.acceptance_state=state
+    change={"op":"acceptance_change","from":previous.value,"to":state.value,"evidence":evidence}
+    await append_revision(session, artifact.artifact_id, actor, change)
+    event_type=EventType.ACCEPTANCE_RECORDED if state==AcceptanceState.ACCEPTED else EventType.ACCEPTANCE_REJECTED
+    await emit_event(session, artifact_id=artifact.artifact_id, event_type=event_type, actor=actor, payload=change)
     await session.commit()
     await session.refresh(artifact)
     return artifact
