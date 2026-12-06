@@ -82,25 +82,25 @@ async def get_projections(artifact_id:str,session:AsyncSession=Depends(get_sessi
     return [{"projection_id":p.projection_id,"projection_type":p.projection_type,"reference_value":p.reference_value,"state":p.state} for p in rows]
 
 @app.patch("/artifacts/{artifact_id}/lifecycle",response_model=ArtifactRead)
-async def patch_lifecycle(artifact_id:str,body:StateChange,session:AsyncSession=Depends(get_session)):
+async def patch_lifecycle(artifact_id:str,body:StateChange,session:AsyncSession=Depends(get_session),actor:str=Depends(actor_header)):
     artifact=await require_artifact(session,artifact_id)
     try:
         state=LifecycleState(body.state)
     except ValueError as exc:
         raise HTTPException(status_code=422,detail="invalid lifecycle state") from exc
-    return await change_lifecycle(session,artifact,state,body.actor)
+    return await change_lifecycle(session,artifact,state,actor)
 
 @app.patch("/artifacts/{artifact_id}/evidence",response_model=ArtifactRead)
-async def patch_evidence(artifact_id:str,body:StateChange,session:AsyncSession=Depends(get_session)):
+async def patch_evidence(artifact_id:str,body:StateChange,session:AsyncSession=Depends(get_session),actor:str=Depends(actor_header)):
     artifact=await require_artifact(session,artifact_id)
     try:
         state=EvidenceState(body.state)
     except ValueError as exc:
         raise HTTPException(status_code=422,detail="invalid evidence state") from exc
-    return await change_evidence(session,artifact,state,body.actor,body.evidence)
+    return await change_evidence(session,artifact,state,actor,body.evidence)
 
 @app.patch("/artifacts/{artifact_id}/acceptance",response_model=ArtifactRead)
-async def patch_acceptance(artifact_id:str,body:StateChange,session:AsyncSession=Depends(get_session)):
+async def patch_acceptance(artifact_id:str,body:StateChange,session:AsyncSession=Depends(get_session),actor:str=Depends(actor_header)):
     artifact=await require_artifact(session,artifact_id)
     try:
         state=AcceptanceState(body.state)
@@ -109,7 +109,7 @@ async def patch_acceptance(artifact_id:str,body:StateChange,session:AsyncSession
     if state==AcceptanceState.NOT_RECORDED:
         raise HTTPException(status_code=422,detail="acceptance mutation must be ACCEPTED or REJECTED")
     try:
-        return await record_acceptance(session,artifact,state,body.actor,body.evidence)
+        return await record_acceptance(session,artifact,state,actor,body.evidence)
     except ValueError as exc:
         raise HTTPException(status_code=409,detail=str(exc)) from exc
 
