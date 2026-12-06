@@ -6,7 +6,9 @@ from .config import get_settings
 from .db import get_session
 from .enums import AcceptanceState, EvidenceState, LifecycleState
 from .models import Artifact, ArtifactEvent, ArtifactProjection, ArtifactReference, ArtifactRelation, ArtifactRevision
-from .repository import add_projection, add_reference, add_relation, change_evidence, change_lifecycle, create_artifact, graph, record_acceptance\nfrom .projection_schemas import SemanticVectorWrite\nfrom .projection_service import rebuild_neo4j, write_qdrant_vector
+from .repository import add_projection, add_reference, add_relation, change_evidence, change_lifecycle, create_artifact, graph, record_acceptance
+from .projection_schemas import SemanticVectorWrite
+from .projection_service import rebuild_neo4j, write_qdrant_vector
 from .schemas import ArtifactCreate, ArtifactRead, GraphEdge, GraphNode, GraphResponse, ProjectionCreate, ReferenceCreate, RelationCreate, StateChange
 
 settings=get_settings()
