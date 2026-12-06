@@ -6,7 +6,7 @@ from .config import get_settings
 from .db import get_session
 from .enums import AcceptanceState, EvidenceState, LifecycleState
 from .models import Artifact, ArtifactEvent, ArtifactProjection, ArtifactReference, ArtifactRelation, ArtifactRevision
-from .repository import add_projection, add_reference, add_relation, change_evidence, change_lifecycle, create_artifact, graph, record_acceptance
+from .repository import add_projection, add_reference, add_relation, change_evidence, change_lifecycle, create_artifact, graph, record_acceptance\nfrom .projection_schemas import SemanticVectorWrite\nfrom .projection_service import rebuild_neo4j, write_qdrant_vector
 from .schemas import ArtifactCreate, ArtifactRead, GraphEdge, GraphNode, GraphResponse, ProjectionCreate, ReferenceCreate, RelationCreate, StateChange
 
 settings=get_settings()
@@ -124,6 +124,22 @@ async def get_events(artifact_id:str,session:AsyncSession=Depends(get_session)):
     await require_artifact(session,artifact_id)
     rows=(await session.scalars(select(ArtifactEvent).where(ArtifactEvent.artifact_id==artifact_id).order_by(ArtifactEvent.event_seq))).all()
     return [{"event_seq":e.event_seq,"event_id":e.event_id,"event_type":e.event_type,"actor":e.actor,"payload":e.payload,"recorded_at":e.recorded_at} for e in rows]
+
+@app.post("/projections/neo4j/rebuild")
+async def post_neo4j_rebuild(session:AsyncSession=Depends(get_session),actor:str=Depends(actor_header)):
+    result=await rebuild_neo4j(session)
+    return {"actor":actor,"canonical_state_changed":False,**result}
+
+@app.post("/artifacts/{artifact_id}/semantic-vector")
+async def post_semantic_vector(
+    artifact_id:str,
+    body:SemanticVectorWrite,
+    session:AsyncSession=Depends(get_session),
+    actor:str=Depends(actor_header),
+):
+    artifact=await require_artifact(session,artifact_id)
+    result=await write_qdrant_vector(artifact,body.point_id,body.vector)
+    return {"actor":actor,"canonical_state_changed":False,**result}
 
 @app.get("/graph",response_model=GraphResponse)
 async def get_graph(root:str,depth:int=Query(default=2,ge=0,le=8),session:AsyncSession=Depends(get_session)):
