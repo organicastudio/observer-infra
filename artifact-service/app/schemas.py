@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 from .enums import AcceptanceState, ArtifactClass, EvidenceState, LifecycleState, RelationType, TimestampPrecision
 
 class ArtifactCreate(BaseModel):
@@ -9,7 +9,7 @@ class ArtifactCreate(BaseModel):
     glyph: str
     artifact_index: str | None = None
     title: str
-    class_: ArtifactClass = Field(alias="class")
+    class_: ArtifactClass = Field(validation_alias=AliasChoices("class","class_"), serialization_alias="class")
     provenance: str
     lifecycle_state: LifecycleState = LifecycleState.PROPOSED
     evidence_state: EvidenceState = EvidenceState.NOT_ESTABLISHED\n    acceptance_state: AcceptanceState = AcceptanceState.NOT_RECORDED
@@ -23,7 +23,7 @@ class ArtifactCreate(BaseModel):
     accent_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     semantic_token: str | None = None
     canonical: bool = True
-    metadata: dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict, validation_alias=AliasChoices("metadata","metadata_"), serialization_alias="metadata")
     model_config = ConfigDict(populate_by_name=True)
 
     @model_validator(mode="after")
@@ -59,7 +59,6 @@ class ProjectionCreate(BaseModel):
     state: dict[str, Any] = Field(default_factory=dict)
 
 class StateChange(BaseModel):
-    actor: str
     state: str
     evidence: dict[str, Any] = Field(default_factory=dict)
 
