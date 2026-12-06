@@ -1,0 +1,115 @@
+name: Artifact Service Local Execution
+
+on:
+  push:
+    branches:
+      - chore/portfolio-web-rollout-2026-12-06
+    paths:
+      - 'artifact-service/**'
+      - '.github/workflows/artifact-service-local-execution.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: observer
+          POSTGRES_USER: observer
+          POSTGRES_PASSWORD: observer
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U observer -d observer"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    defaults:
+      run:
+        working-directory: artifact-service
+
+    env:
+      OBS_DATABASE_URL: postgresql+asyncpg://observer:observer@localhost:5432/observer
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Apply migration
+        run: |
+          PGPASSWORD=observer psql -h localhost -U observer -d observer -v ON_ERROR_STOP=1 -f migrations/001_artifact_authority.sql
+          PGPASSWORD=observer psql -h localhost -U observer -d observer -v ON_ERROR_STOP=1 -f migrations/002_seed_canonical.sql
+
+      - name: Install service
+        run: pip install -e '.[dev]'
+
+      - name: Compile
+        run: python -m compileall app tests
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Start FastAPI
+        run: |
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/artifact-service.log 2>&1 &
+          echo $! > /tmp/artifact-service.pid
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/health && exit 0
+            sleep 1
+          done
+          cat /tmp/artifact-service.log
+          exit 1
+
+      - name: HTTP smoke test
+        run: |
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/artifacts
+          curl -fsS 'http://127.0.0.1:8000/graph?root=MEDUSA-001&depth=2'
+
+      - name: Acceptance invariant
+        run: |
+          code=$(curl -sS -o /tmp/acceptance.json -w '%{http_code}'             -X PATCH http://127.0.0.1:8000/artifacts/MEDUSA-001/acceptance             -H 'Content-Type: application/json'             -H 'X-Actor: ci'             -d '{"state":"ACCEPTED","evidence":{}}')
+          test "$code" = "409"
+          grep -q 'ACCEPTED requires evidence_state=ACCEPTANCE_ELIGIBLE' /tmp/acceptance.json
+
+      - name: Immutable event and revision receipts
+        run: |
+          PGPASSWORD=observer psql -h localhost -U observer -d observer -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO ks.artifact_revision (artifact_id,revision_no,actor,digest,change_set)
+          VALUES ('MEDUSA-001',1,'ci',repeat('a',64),'{"test":true}');
+          INSERT INTO ks.artifact_event (event_id,artifact_id,event_type,actor,payload)
+          VALUES (gen_random_uuid(),'MEDUSA-001','ARTIFACT_UPDATED','ci','{"test":true}');
+          DO $$
+          BEGIN
+            BEGIN
+              UPDATE ks.artifact_revision SET actor='mutated' WHERE artifact_id='MEDUSA-001' AND revision_no=1;
+              RAISE EXCEPTION 'revision immutability trigger failed';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM NOT LIKE '%immutable%' THEN RAISE; END IF;
+            END;
+            BEGIN
+              DELETE FROM ks.artifact_event WHERE artifact_id='MEDUSA-001';
+              RAISE EXCEPTION 'event immutability trigger failed';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM NOT LIKE '%immutable%' THEN RAISE; END IF;
+            END;
+          END $$;
+          SQL
+
+      - name: Rollback/reapply migration test
+        run: |
+          PGPASSWORD=observer psql -h localhost -U observer -d observer -v ON_ERROR_STOP=1 <<'SQL'
+          DROP SCHEMA ks CASCADE;
+          SQL
+          PGPASSWORD=observer psql -h localhost -U observer -d observer -v ON_ERROR_STOP=1 -f migrations/001_artifact_authority.sql
+          PGPASSWORD=observer psql -h localhost -U observer -d observer -v ON_ERROR_STOP=1 -f migrations/002_seed_canonical.sql
+          PGPASSWORD=observer psql -h localhost -U observer -d observer -Atc "SELECT count(*) FROM ks.artifact;" | grep -q '^4$'
