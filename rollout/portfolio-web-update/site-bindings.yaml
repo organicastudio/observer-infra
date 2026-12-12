@@ -1,0 +1,85 @@
+version: 0.1.0
+recorded_at: 2026-12-06
+governance: PARTIAL_EXECUTION
+publication_authority: NOT_GRANTED
+deployment_authority: NOT_GRANTED
+
+verified_repository_binding:
+  repository: organicastudio/observer-infra
+  role: rollout_coordination_and_observer_infrastructure
+  binding_status: VERIFIED_REPOSITORY
+  website_deployment_binding: NOT_ESTABLISHED_BY_THIS_RECORD
+
+sites:
+  - venture: ORGANICA_STUDIO
+    domain: organicastudio.es
+    domain_status: KNOWN
+    repository_binding: NOT_ESTABLISHED
+    deployment_binding: NOT_ESTABLISHED
+    update_status: PREPARED_NOT_APPLIED
+    publication_status: HOLD
+
+  - venture: ORGANIC_SEMANTICS
+    domain: organicsemantics.com
+    domain_status: KNOWN
+    repository_binding: NOT_ESTABLISHED
+    deployment_binding: NOT_ESTABLISHED
+    update_status: PREPARED_NOT_APPLIED
+    publication_status: HOLD
+
+  - venture: LINK_BOUTIQUE
+    domain: link.boutique
+    domain_status: KNOWN
+    repository_binding: NOT_ESTABLISHED
+    deployment_binding: NOT_ESTABLISHED
+    update_status: PREPARED_NOT_APPLIED
+    publication_status: HOLD
+
+  - venture: SIGNATURE_COLLECTION
+    domain: signaturecollectionmarbella.com
+    domain_status: KNOWN
+    repository_binding: NOT_ESTABLISHED
+    deployment_binding: NOT_ESTABLISHED
+    update_status: PREPARED_NOT_APPLIED
+    publication_status: HOLD
+
+  - venture: OBSERVER
+    domain: null
+    domain_status: NOT_ESTABLISHED
+    repository_binding: organicastudio/observer-infra
+    deployment_binding: NOT_ESTABLISHED
+    update_status: ROLLOUT_PACKAGE_RECORDED
+    publication_status: HOLD
+
+  - venture: ASIMETRIA
+    domain: null
+    domain_status: NOT_ESTABLISHED
+    repository_binding: NOT_ESTABLISHED
+    deployment_binding: NOT_ESTABLISHED
+    update_status: PREPARED_NOT_APPLIED
+    publication_status: HOLD
+
+  - venture: AMBIENT_CULTURE
+    domain: null
+    domain_status: NOT_ESTABLISHED
+    repository_binding: NOT_ESTABLISHED
+    deployment_binding: NOT_ESTABLISHED
+    update_status: PREPARED_NOT_APPLIED
+    publication_status: HOLD
+
+  - venture: AFROSOULVISIONS
+    domain: null
+    domain_status: NOT_ESTABLISHED
+    repository_binding: NOT_ESTABLISHED
+    deployment_binding: NOT_ESTABLISHED
+    update_status: PREPARED_NOT_APPLIED
+    publication_status: HOLD
+
+required_before_site_write:
+  - exact_domain_to_repository_binding
+  - exact_repository_revision
+  - exact_deployment_target
+  - backup_or_rollback_path
+  - content_scope
+  - visual_verification_target
+  - publication_authority
